@@ -1,0 +1,20 @@
+name: build-windows-sdlc-analyzer
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Clone upstream analyzer source
+        run: git clone --depth 1 https://github.com/wxinix/SdlcAnalyzer.git
+      - name: Configure (VS2022 x64)
+        run: cmake -S SdlcAnalyzer -B build -A x64
+      - name: Build Release
+        run: cmake --build build --config Release
+      - name: List outputs
+        shell: bash
+        run: find build -name "*.dll" -not -path "*CMakeFiles*"
+      - name: Upload dll artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sdlc_analyzer_windows_x64
+          path: build/**/*.dll
