@@ -1,20 +1,31 @@
 name: build-windows-sdlc-analyzer
 on: [push, workflow_dispatch]
+permissions:
+  contents: read
+env:
+  # Upstream commit to build. Change it on purpose, after reading the upstream diff.
+  UPSTREAM_SHA: 32c34e124d6615a67d3faf510327b101ee9aef32
 jobs:
   build:
     runs-on: windows-latest
     steps:
-      - name: Clone upstream analyzer source
-        run: git clone --depth 1 https://github.com/wxinix/SdlcAnalyzer.git
+      - name: Clone upstream analyzer source at a pinned commit
+        shell: bash
+        run: |
+          git clone https://github.com/wxinix/SdlcAnalyzer.git
+          git -C SdlcAnalyzer checkout --detach "$UPSTREAM_SHA"
+          test "$(git -C SdlcAnalyzer rev-parse HEAD)" = "$UPSTREAM_SHA"
       - name: Configure (VS2022 x64)
         run: cmake -S SdlcAnalyzer -B build -A x64
       - name: Build Release
         run: cmake --build build --config Release
-      - name: List outputs
+      - name: List outputs with SHA-256
         shell: bash
-        run: find build -name "*.dll" -not -path "*CMakeFiles*"
+        run: |
+          echo "upstream commit: $UPSTREAM_SHA"
+          find build -name "*.dll" -not -path "*CMakeFiles*" -exec sha256sum {} +
       - name: Upload dll artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sdlc_analyzer_windows_x64
           path: build/**/*.dll
